@@ -1,0 +1,83 @@
+name: Desktop
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux
+            archive: linux-x86_64.tar.gz
+          - os: macos-latest
+            target: macos
+            archive: macos-arm64.tar.gz
+          - os: windows-latest
+            target: windows
+            archive: windows-x86_64.zip
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfido2-dev libgtk-4-dev libwebkitgtk-6.0-dev
+      - if: runner.os == 'macOS'
+        run: |
+          brew install libfido2
+          echo "LIBRARY_PATH=$(brew --prefix)/lib" >> "$GITHUB_ENV"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          vcpkg install libfido2:x64-windows
+          if ($LASTEXITCODE) { exit 1 }
+          $root = "$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows"
+          "LIB=$root\lib;$env:LIB" >> $env:GITHUB_ENV
+          "$root\bin" >> $env:GITHUB_PATH
+      - name: Install nsh
+        run: |
+          mkdir -p "$HOME/.nsh"
+          cd "$HOME/.nsh"
+          file=nsh-${{ matrix.archive }}
+          url=https://github.com/longbridge/nsh/releases/download/v0.10.0
+          curl -fsSL --retry 3 "$url/$file" -o "$file"
+          curl -fsSL --retry 3 "$url/$file.sha256" -o checksum
+          test "$(openssl dgst -sha256 "$file" | awk '{print $NF}')" = "$(awk '{print $1}' checksum)"
+          case "$file" in *.zip) unzip -q "$file";; *) tar xzf "$file";; esac
+          bin=$(find "$PWD" -type f \( -name nsh -o -name nsh.exe \) | head -1)
+          "$bin" --version
+          dir=$(dirname "$bin")
+          if [[ "$RUNNER_OS" = Windows ]]; then dir=$(cygpath -w "$dir"); fi
+          echo "$dir" >> "$GITHUB_PATH"
+      - run: cargo test --locked --manifest-path ext/keydock-native/Cargo.toml
+      - run: nsh check
+      - run: nsh test
+      - run: nsh package --target ${{ matrix.target }} -o dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KeyDock-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+  release:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd packages
+          for dir in KeyDock-*; do tar czf "$dir.tar.gz" "$dir"; done
+          sha256sum *.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes *.tar.gz SHA256SUMS

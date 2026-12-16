@@ -1,0 +1,11 @@
+{
+  "name": "KeyDock",
+  "id": "fun.xingwangzhe.keydock",
+  "version": "0.1.0",
+  "build": 1,
+  "dependencies": {
+    "keydock-native": {
+      "path": "ext/keydock-native"
+    }
+  }
+}
