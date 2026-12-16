@@ -334,10 +334,35 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&s).unwrap();
         assert_eq!(v["message"], "");
         assert!(v["keys"].is_array());
-        println!("{s}");
     }
     #[test]
     fn invalid_target() {
         assert!(run("pin", "invalid").contains("disconnected"))
+    }
+    #[test]
+    fn prompt_boundaries() {
+        fn reply<T: Send + 'static>(
+            input: Option<&str>,
+            operation: impl FnOnce() -> Result<T> + Send + 'static,
+        ) -> Result<T> {
+            let worker = std::thread::spawn(operation);
+            for _ in 0..500 {
+                if !prompt().is_empty() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            assert!(!prompt().is_empty());
+            respond(input.map(str::to_string));
+            let value = worker.join().unwrap();
+            assert!(prompt().is_empty());
+            value
+        }
+        assert!(reply(None, || confirm("Confirm")).is_err());
+        assert!(reply(Some("no"), || confirm("Confirm")).is_err());
+        assert!(reply(Some("yes"), || confirm("Confirm")).is_ok());
+        assert!(reply(Some("1"), || choose(&["only".into()], "Choose")).is_err());
+        assert!(reply(Some(""), || ask("Mock")).is_err());
+        assert!(reply(Some("a\0b"), || ask("Mock")).is_err());
     }
 }

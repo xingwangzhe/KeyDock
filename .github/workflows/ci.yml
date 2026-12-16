@@ -59,10 +59,12 @@ jobs:
       - run: nsh check
       - run: nsh test
       - run: nsh package --target ${{ matrix.target }} -o dist
+      - name: Preserve executable permissions
+        run: tar -czf KeyDock-${{ matrix.target }}.tar.gz -C dist .
       - uses: actions/upload-artifact@v4
         with:
           name: KeyDock-${{ matrix.target }}
-          path: dist/
+          path: KeyDock-${{ matrix.target }}.tar.gz
           if-no-files-found: error
   release:
     needs: test
@@ -74,10 +76,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: packages
+          merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd packages
-          for dir in KeyDock-*; do tar czf "$dir.tar.gz" "$dir"; done
           sha256sum *.tar.gz > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes *.tar.gz SHA256SUMS

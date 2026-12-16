@@ -11,21 +11,27 @@ fn native(registry: &mut Registry) {
     registry.module::<Dock>();
 }
 #[module]
+/// Serialized hardware operations and short-lived prompts.
 pub struct Dock;
 #[module]
 impl Dock {
+    /// Current prompt as JSON, or an empty string.
     pub fn question() -> String {
         device::prompt()
     }
+    /// Answer the active prompt once.
     pub fn answer(value: String) {
         device::respond(Some(value))
     }
+    /// Dismiss the active prompt without submitting input.
     pub fn cancel() {
         device::respond(None)
     }
+    /// Last device snapshot as JSON.
     pub fn read() -> String {
         STATE.lock().unwrap().clone()
     }
+    /// Start a worker if no operation is pending.
     pub fn start(action: String, path: String) -> bool {
         if BUSY.swap(true, Ordering::SeqCst) {
             return false;
@@ -38,6 +44,7 @@ impl Dock {
         });
         true
     }
+    /// Whether a worker owns the device session.
     pub fn busy() -> bool {
         BUSY.load(Ordering::SeqCst)
     }
