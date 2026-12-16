@@ -49,7 +49,7 @@ jobs:
           curl -fsSL --retry 3 "$url/$file" -o "$file"
           curl -fsSL --retry 3 "$url/$file.sha256" -o checksum
           test "$(openssl dgst -sha256 "$file" | awk '{print $NF}')" = "$(awk '{print $1}' checksum)"
-          case "$file" in *.zip) unzip -q "$file";; *) tar xzf "$file";; esac
+          case "$file" in *.zip) 7z.exe x -y "$file";; *) tar xzf "$file";; esac
           bin=$(find "$PWD" -type f \( -name nsh -o -name nsh.exe \) | head -1)
           "$bin" --version
           dir=$(dirname "$bin")

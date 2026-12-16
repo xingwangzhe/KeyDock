@@ -1,5 +1,6 @@
+import { tone } from "./theme";
 import { mount, signal, Text, View, Scroll } from "nsh";
-import { Input } from "nsh/base";
+import { Button, Input } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { Dock } from "keydock-native";
 
@@ -15,21 +16,35 @@ type Device = {
   pin?: boolean;
 };
 type Prompt = { kind: string; title: string; items: string[] };
-const ink = "#142d38",
-  mint = "#83edca";
-function button(label: string, press: () => void, bg = ink) {
+function button(label: string, press: () => void, variant = "secondary") {
+  const danger = variant === "danger",
+    primary = variant === "primary";
   return (
-    <View
+    <Button
       onPress={press}
       style={{
-        backgroundColor: bg,
-        paddingHorizontal: 18,
-        paddingVertical: 12,
-        borderRadius: 12,
+        backgroundColor: danger
+          ? "#a20e2b"
+          : tone(primary ? "primary" : "secondary"),
+        borderColor: danger ? "#ff879d" : tone(primary ? "primary" : "border"),
+        borderWidth: 2,
+        borderRadius: 7,
+        paddingHorizontal: 16,
+        paddingVertical: 10,
       }}
     >
-      <Text style={{ color: "#ffffff", fontSize: 15 }}>{label}</Text>
-    </View>
+      <Text
+        style={{
+          fontSize: 16,
+          fontWeight: "600",
+          color: danger
+            ? "#ffffff"
+            : tone(primary ? "primary-foreground" : "secondary-foreground"),
+        }}
+      >
+        {label}
+      </Text>
+    </Button>
   );
 }
 function metric(label: string, value: string) {
@@ -39,12 +54,20 @@ function metric(label: string, value: string) {
         flex: 1,
         gap: 7,
         padding: 16,
-        borderRadius: 14,
-        backgroundColor: "#eef5f5",
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: tone("border"),
+        backgroundColor: tone("muted"),
       }}
     >
-      <Text style={{ color: "#507074", fontSize: 13 }}>{label}</Text>
-      <Text style={{ fontSize: 23, color: ink }}>{value}</Text>
+      <Text style={{ color: tone("muted-foreground"), fontSize: 15 }}>
+        {label}
+      </Text>
+      <Text
+        style={{ fontSize: 26, fontWeight: "700", color: tone("foreground") }}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -102,14 +125,18 @@ function App() {
         style={{
           padding: 24,
           gap: 18,
-          borderRadius: 22,
-          backgroundColor: "#ffffff",
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: tone("border"),
+          backgroundColor: tone("background"),
         }}
       >
-        <Text style={{ color: "#007760", fontSize: 13 }}>
+        <Text style={{ color: tone("muted-foreground"), fontSize: 15 }}>
           {k.usb + "    /    " + k.versions}
         </Text>
-        <Text style={{ color: ink, fontSize: 24 }}>{k.name}</Text>
+        <Text style={{ color: tone("foreground"), fontSize: 24 }}>
+          {k.name}
+        </Text>
         <View style={{ flexDirection: "row", gap: 10 }}>
           {metric(
             "剩余通行密钥",
@@ -127,7 +154,7 @@ function App() {
         </View>
         <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
           {k.options.includes("credMgmt")
-            ? button("管理通行密钥", () => start("accounts", k.path), "#007760")
+            ? button("管理通行密钥", () => start("accounts", k.path), "primary")
             : null}
           {k.options.includes("clientPin")
             ? button(k.pin ? "修改 PIN" : "设置 PIN", () =>
@@ -138,7 +165,7 @@ function App() {
             ? button("最小 PIN 长度", () => start("minimum", k.path))
             : null}
         </View>
-        <Text style={{ fontSize: 13, color: "#536b72" }}>
+        <Text style={{ fontSize: 15, color: tone("muted-foreground") }}>
           {k.options.join("   ·   ")}
         </Text>
       </View>
@@ -148,15 +175,25 @@ function App() {
     return (
       <View
         style={{
-          backgroundColor: "#ffffff",
+          backgroundColor: tone("background"),
           padding: 24,
           gap: 16,
-          borderRadius: 20,
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: tone("border"),
         }}
       >
-        <Text style={{ fontSize: 20, color: ink }}>{q.title}</Text>
+        <Text style={{ fontSize: 20, color: tone("foreground") }}>
+          {q.title}
+        </Text>
         {q.kind === "pin" ? (
           <Input
+            style={{
+              borderColor: tone("border"),
+              borderWidth: 2,
+              backgroundColor: tone("secondary"),
+              color: tone("foreground"),
+            }}
             masked
             autoFocus
             autoComplete="off"
@@ -171,36 +208,38 @@ function App() {
         <View style={{ flexDirection: "row", gap: 12 }}>
           {button("取消", () => answer())}
           {q.kind === "pin"
-            ? button("继续", () => answer(secret), "#007760")
+            ? button("继续", () => answer(secret), "primary")
             : null}
           {q.kind === "confirm"
-            ? button("确认执行", () => answer("yes"), "#ae3131")
+            ? button("确认执行", () => answer("yes"), "danger")
             : null}
         </View>
       </View>
     );
   }
   return (
-    <View style={{ flex: 1, backgroundColor: "#e5efee" }}>
+    <View style={{ flex: 1, backgroundColor: tone("muted") }}>
       <View
         style={{
           padding: 26,
-          backgroundColor: ink,
+          backgroundColor: tone("background"),
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
         }}
       >
         <View style={{ gap: 7 }}>
-          <Text style={{ fontSize: 30, color: mint }}>KeyDock</Text>
-          <Text style={{ color: "#ffffff" }}>{notice()}</Text>
+          <Text style={{ fontSize: 30, color: tone("foreground") }}>
+            KeyDock
+          </Text>
+          <Text style={{ color: tone("muted-foreground") }}>{notice()}</Text>
         </View>
-        {button("重新扫描", () => start(), "#30535b")}
+        {button("重新扫描", () => start(), "secondary")}
       </View>
       <Scroll style={{ flex: 1 }}>
         <View style={{ padding: 22, gap: 16 }}>
           {question() ? form(question()!) : keys().map(card)}
-          <Text style={{ color: "#48676b", fontSize: 13 }}>
+          <Text style={{ color: tone("muted-foreground"), fontSize: 15 }}>
             FIDO2 / 本地管理 · 请勿向任何人透露 PIN
           </Text>
         </View>

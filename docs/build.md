@@ -29,3 +29,7 @@ App.tsx renders device cards and masked prompts. Dock serializes operations on a
 ## Release checks
 
 Before tagging, test cancellation, unplug during a prompt, duplicate account names and PIN changes on a **disposable** authenticator. CI cannot establish physical-device compatibility. The desktop workflow builds each native target and uploads archives. A version tag triggers publication after all three jobs succeed. Verify downloads with the published SHA256SUMS.
+
+## Appearance
+
+The TSX controls use nsh/base and a high-contrast adaptation of the [GPUI Kit Default theme](https://github.com/longbridge/gpui-kit/blob/main/crates/component/src/theme/default-theme.json). The palette in theme.ts follows system appearance. Tests check normal text at 7:1 and borders at 3:1. The app uses native desktop hosts, without linking the Rust GPUI Kit widget crate.
